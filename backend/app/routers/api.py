@@ -5,11 +5,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import advisor, storage
+from app.deck_generator import to_slide_spec, to_task_create
 from app.db import get_db
 from app.models import Task, User
 from app.schemas import (
     ErrorOut,
     MeOut,
+    PresentationCreate,
+    PresentationRefine,
     RecommendationOut,
     SlideSpec,
     TaskCreate,
@@ -18,6 +21,7 @@ from app.schemas import (
     TaskSummary,
 )
 from app.security import get_current_user
+from app.services import get_owned_task, rebuild_task, submit_task, validation_message
 
 router = APIRouter(prefix="/api/v1")
 HISTORY_LIMIT = 50
@@ -69,6 +73,91 @@ def read_me(user: User = Depends(get_current_user)):
 )
 def recommend_visualization(slide: SlideSpec, _: User = Depends(get_current_user)):
     return advisor.recommend(slide)
+
+
+# ─── DeckGenerator: сборка презентации из слайдов ─────────────────────────
+
+
+@router.post(
+    "/presentation",
+    response_model=TaskOut,
+    tags=["Задачи"],
+    summary="Собрать презентацию из слайдов DeckGenerator",
+    description=(
+        "Принимает готовые слайды в формате DeckGenerator: `style_code` (код стиля "
+        "или `template:<id>` корпоративного шаблона), `title`, список "
+        "`slides` [{type, data}] и `options` (page_numbers, footer_text, "
+        "generate_preview).\n\n"
+        "Типы слайдов: `title_slide`, `bar_chart`, `comparison_table`, `text_block`, "
+        "`process`. Слайды преобразуются в общую модель и собираются тем же "
+        "пайплайном PPTX/PDF. `correlation_id` передаётся без изменений для "
+        "сквозной трассировки."
+    ),
+    responses={
+        **AUTH_BAD_REQUEST,
+        200: {"model": TaskOut, "description": "Задача завершена (синхронный режим)"},
+        202: {"model": TaskOut, "description": "Задача поставлена в очередь"},
+    },
+)
+def create_presentation(
+    body: PresentationCreate,
+    response: Response,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        task_data = to_task_create(
+            title=body.title,
+            slides=body.slides,
+            style_code=body.style_code,
+            options=body.options.model_dump() if body.options else None,
+            correlation_id=body.correlation_id,
+            mode=body.mode,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    task = submit_task(db, user, task_data)
+    response.status_code = 200 if body.mode == "sync" else 202
+    return task
+
+
+@router.post(
+    "/presentation/{task_id}/refine",
+    response_model=TaskOut,
+    status_code=202,
+    tags=["Задачи"],
+    summary="Итеративная доработка презентации",
+    description=(
+        "Создаёт новую версию презентации на основе существующей задачи.\n\n"
+        "Режимы:\n"
+        "- `llm` — передаётся текстовая инструкция, структура пересобирается с учётом "
+        "пожеланий;\n"
+        "- `explicit` — передаётся готовый список slides, который заменяет прежний "
+        "без вызова LLM."
+    ),
+    responses={
+        **AUTH_BAD_REQUEST,
+        404: {"model": ErrorOut, "description": "Задача не найдена"},
+        422: {"model": ErrorOut, "description": "Ошибка валидации входных данных"},
+    },
+)
+def refine_presentation(
+    task_id: str,
+    body: PresentationRefine,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    parent = get_owned_task(db, user, task_id)
+    changed: dict = {}
+    if body.mode == "explicit":
+        try:
+            changed["slides"] = [to_slide_spec(s) for s in body.slides]
+            changed["slides_count"] = len(body.slides)
+        except (ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(status_code=422, detail=f"Некорректный слайд: {exc}")
+    else:
+        changed["instruction"] = body.instruction
+    return rebuild_task(db, user, parent, TaskRebuild(**changed))
 
 
 # ─── Задачи генерации ──────────────────────────────────────────────────────────

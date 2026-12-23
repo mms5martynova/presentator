@@ -14,7 +14,7 @@ from app.models import (
 )
 from app.pdf import PdfConversionError, pptx_to_pdf
 from app.pptx_builder import build_pptx
-from app.schemas import SlideSpec, TaskCreate
+from app.schemas import DeckOptions, SlideSpec, TaskCreate
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,10 @@ def _execute(db: Session, task: Task) -> None:
     slides = [SlideSpec.model_validate(item) for item in task.outline]
     _advance(db, task, 40)
 
-    pptx = build_pptx(data.title, slides, _load_template(db, task.template_version_id))
+    options = DeckOptions.model_validate(data.options) if data.options else None
+    pptx = build_pptx(
+        data.title, slides, _load_template(db, task.template_version_id), options
+    )
     task.pptx_key = storage.save(f"tasks/{task.id}/presentation.pptx", pptx)
     _advance(db, task, 70)
 

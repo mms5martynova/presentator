@@ -4,6 +4,7 @@ import { api } from '../api.js'
 import ThemePicker from '../components/ThemePicker.jsx'
 import { analyzeRequest, recommend, VIZ_LABELS } from '../lib/advisor.js'
 import { splitText } from '../lib/content.js'
+import { deckSlideToSpec, parseDeckSlides, validateDeckSlides } from '../lib/deckGenerator.js'
 
 const FAST_MODE_MAX_SLIDES = 5
 const INITIAL_FORM = {
@@ -17,6 +18,9 @@ const INITIAL_FORM = {
   wantPdf: false,
   fastMode: false,
   slidesJson: '',
+  deckMode: false,
+  deckJson: '',
+  deckOptions: { page_numbers: false, footer_text: '', generate_preview: true },
 }
 
 const CHART_KINDS = new Set(['bar', 'column', 'line', 'pie'])
@@ -78,6 +82,7 @@ function parseSlides(raw) {
 }
 
 function previewOutline(form) {
+  if (form.deckMode) return deckPreviewOutline(form.deckJson)
   const { slides } = parseSlides(form.slidesJson)
   if (slides) return slides
   if (form.text.trim()) {
@@ -86,6 +91,18 @@ function previewOutline(form) {
     return splitText(form.text.trim(), Math.min(remaining, max))
   }
   return []
+}
+
+function deckPreviewOutline(raw) {
+  const { slides, error } = parseDeckSlides(raw)
+  if (error || !slides) return []
+  return slides.map((slide, index) => {
+    try {
+      return deckSlideToSpec(slide)
+    } catch {
+      return { title: `Слайд ${index + 1}`, bullets: [] }
+    }
+  })
 }
 
 export default function GeneratePage() {
@@ -136,6 +153,10 @@ export default function GeneratePage() {
   const submit = async (event) => {
     event.preventDefault()
     setError('')
+    if (form.deckMode) {
+      await submitDeck()
+      return
+    }
     const { slides, error: slidesError } = parseSlides(form.slidesJson)
     if (slidesError) {
       setError(slidesError)
@@ -158,6 +179,43 @@ export default function GeneratePage() {
         template_id: form.theme.templateId,
         template_version_id: form.theme.templateVersionId,
         want_pdf: form.wantPdf,
+        mode: 'sync',
+      })
+      navigate(`/tasks/${task.id}`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const submitDeck = async () => {
+    const { slides, error: parseError } = parseDeckSlides(form.deckJson)
+    if (parseError) {
+      setError(parseError)
+      return
+    }
+    try {
+      validateDeckSlides(slides)
+    } catch (err) {
+      setError(err.message)
+      return
+    }
+    setSubmitting(true)
+    try {
+      const mapped = slides.map((slide) => deckSlideToSpec(slide))
+      const task = await api.createTask({
+        title: form.title.trim(),
+        slides: mapped,
+        slides_count: mapped.length,
+        template_id: form.theme.templateId,
+        template_version_id: form.theme.templateVersionId,
+        want_pdf: form.wantPdf,
+        options: {
+          page_numbers: form.deckOptions.page_numbers,
+          footer_text: form.deckOptions.footer_text.trim() || null,
+          generate_preview: form.deckOptions.generate_preview,
+        },
         mode: 'sync',
       })
       navigate(`/tasks/${task.id}`)

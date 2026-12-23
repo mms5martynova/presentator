@@ -8,7 +8,7 @@ from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
 from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
 
-from app.schemas import SlideSpec, TableData
+from app.schemas import DeckOptions, SlideSpec, TableData
 
 _CHART_TYPES = {
     "column": XL_CHART_TYPE.COLUMN_CLUSTERED,
@@ -36,7 +36,12 @@ def validate_template(data: bytes) -> None:
         raise ValueError("В шаблоне нет макетов с местами для текста")
 
 
-def build_pptx(title: str, slides: list[SlideSpec], template: bytes | None) -> bytes:
+def build_pptx(
+    title: str,
+    slides: list[SlideSpec],
+    template: bytes | None,
+    options: DeckOptions | None = None,
+) -> bytes:
     prs = _open_base(template)
     _set_theme_fonts(prs)
     title_slide = prs.slides.add_slide(_layout(prs, "title"))
@@ -45,9 +50,36 @@ def build_pptx(title: str, slides: list[SlideSpec], template: bytes | None) -> b
         _add_slide(prs, spec)
     for slide in prs.slides:
         _apply_font(slide)
+    if options:
+        _apply_global_settings(prs, options)
     buffer = BytesIO()
     prs.save(buffer)
     return buffer.getvalue()
+
+
+def _apply_global_settings(prs: Presentation, options: DeckOptions) -> None:
+    from datetime import datetime
+
+    if not (options.page_numbers or options.footer_text):
+        return
+    total = len(prs.slides)
+    today = datetime.now().strftime("%d.%m.%Y")
+    for number, slide in enumerate(prs.slides, 1):
+        parts = []
+        if options.footer_text:
+            parts.append(options.footer_text)
+            parts.append(today)
+        if options.page_numbers:
+            parts.append(f"{number}/{total}")
+        box = slide.shapes.add_textbox(
+            Emu(int(Inches(6.7))), Emu(int(Inches(7.15))), Emu(int(Inches(3.0))), Emu(int(Inches(0.3)))
+        )
+        frame = box.text_frame
+        frame.text = " · ".join(parts)
+        paragraph = frame.paragraphs[0]
+        paragraph.font.size = Pt(9)
+        paragraph.font.name = _FONT_NAME
+        paragraph.alignment = 2  # PP_ALIGN.RIGHT
 
 
 def _open_base(template: bytes | None) -> Presentation:
