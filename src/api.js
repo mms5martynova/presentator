@@ -235,7 +235,7 @@ async function resolveBrandProfile(theme, req) {
   }
 }
 
-async function generatePresentation(task) {
+export async function generatePresentation(task) {
   const req = task.request
   const outline = buildOutline(req)
   let theme = await resolveTheme(req, outline.some((slide) => slide.visualAdvisor))

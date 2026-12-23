@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
 import ThemePicker from '../components/ThemePicker.jsx'
+import AiCommandPanel from '../components/AiCommandPanel.jsx'
 import { analyzeRequest, recommend, VIZ_LABELS } from '../lib/advisor.js'
 import { splitText } from '../lib/content.js'
 import { deckSlideToSpec, parseDeckSlides, validateDeckSlides } from '../lib/deckGenerator.js'
@@ -285,6 +286,60 @@ export default function GeneratePage() {
           <ThemePicker value={form.theme} onChange={(theme) => setForm((cur) => ({ ...cur, theme }))} />
         </div>
 
+        <div className="field">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={form.deckMode}
+              onChange={update('deckMode')}
+            />
+            <span>Режим DeckGenerator: собрать из готовых слайдов (типизированный JSON)</span>
+          </label>
+        </div>
+
+        {form.deckMode && (
+          <div className="details fade-in">
+            <label className="field">
+              <span className="hint">
+                {'Список слайдов [{"type": "title_slide|bar_chart|comparison_table|text_block|process", "data": {…}}]. Пример: [{"type": "bar_chart", "data": {"title": "Продажи", "categories": ["2023", "2024"], "values": [[10, 12]], "series_names": ["Выручка"]}}]'}
+              </span>
+              <textarea
+                className="input textarea mono"
+                rows={8}
+                value={form.deckJson}
+                onChange={update('deckJson')}
+              />
+            </label>
+            <div className="checks">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={form.deckOptions.page_numbers}
+                  onChange={(e) => setForm((cur) => ({ ...cur, deckOptions: { ...cur.deckOptions, page_numbers: e.target.checked } }))}
+                />
+                <span>Показывать номера страниц</span>
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={form.deckOptions.generate_preview}
+                  onChange={(e) => setForm((cur) => ({ ...cur, deckOptions: { ...cur.deckOptions, generate_preview: e.target.checked } }))}
+                />
+                <span>Создать предпросмотр</span>
+              </label>
+            </div>
+            <label className="field">
+              <span className="label">Текст нижнего колонтитула</span>
+              <input
+                className="input"
+                value={form.deckOptions.footer_text}
+                onChange={(e) => setForm((cur) => ({ ...cur, deckOptions: { ...cur.deckOptions, footer_text: e.target.value } }))}
+                placeholder="Например: ООО «Росводоканал» · 2026"
+              />
+            </label>
+          </div>
+        )}
+
         <div className="checks">
           <label className="check">
             <input type="checkbox" checked={form.wantPdf} onChange={update('wantPdf')} />
@@ -352,6 +407,7 @@ export default function GeneratePage() {
           </button>
         </div>
       </form>
+      <AiCommandPanel />
     </section>
   )
 }

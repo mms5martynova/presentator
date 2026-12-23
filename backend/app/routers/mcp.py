@@ -1,5 +1,6 @@
 import base64
 import json
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -15,7 +16,7 @@ from app.db import get_db
 from app.models import Template, User
 from app.schemas import RecommendationOut, SlideSpec, TaskCreate
 from app.security import get_current_user
-from app.services import get_owned_task, submit_task, validation_message
+from app.services import get_owned_task, rebuild_task, submit_task, validation_message
 
 router = APIRouter(prefix="/api/v1", tags=["MCP"])
 
@@ -50,6 +51,27 @@ TOOLS = [
                 "want_pdf": {"type": "boolean"},
             },
             "required": ["title"],
+        },
+    },
+    {
+        "name": "update_presentation",
+        "description": (
+            "Изменить существующую презентацию по текстовой команде на естественном "
+            "языке, например: «Возьми последнюю версию презентации Новая и добавь "
+            "пустой слайд в конец». Находит задачу по task_id или по названию "
+            "(последняя подходящая), создаёт новую задачу-версию в истории."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string", "description": "Идентификатор задачи (если известен)"},
+                "title": {"type": "string", "description": "Название презентации для поиска последней версии"},
+                "instruction": {
+                    "type": "string",
+                    "description": "Команда: добавь пустой слайд в конец/в начало, удали последний слайд, переименуй в «...»",
+                },
+            },
+            "required": ["instruction"],
         },
     },
     {
@@ -380,6 +402,9 @@ def _run_tool(name: str | None, args: dict, user: User, db: Session) -> Any:
         )
         return {"task_id": task.id, "status": task.status, "progress": task.progress}
 
+    if name == "update_presentation":
+        return _update_presentation(args, user, db)
+
     if name == "get_task_status":
         task = get_owned_task(db, user, args.get("task_id", ""))
         return {
@@ -442,6 +467,89 @@ def _run_tool(name: str | None, args: dict, user: User, db: Session) -> Any:
         return _analyze_presentation(args)
 
     raise HTTPException(status_code=404, detail=f"Неизвестный инструмент: {name}")
+
+
+def _update_presentation(args: dict, user: User, db: Session) -> dict:
+    from app.models import Task
+    from app.schemas import TaskRebuild
+
+    instruction = str(args.get("instruction") or "").strip()
+    if not instruction:
+        raise HTTPException(status_code=422, detail="Пустая команда: опишите изменение")
+
+    task = None
+    task_id = str(args.get("task_id") or "").strip()
+    if task_id:
+        task = get_owned_task(db, user, task_id)
+    else:
+        title = str(args.get("title") or "").strip()
+        if not title:
+            raise HTTPException(
+                status_code=422,
+                detail="Укажите task_id или title презентации",
+            )
+        candidates = db.scalars(
+            select(Task)
+            .where(Task.owner_id == user.id, Task.title.ilike(f"%{title}%"))
+            .order_by(Task.created_at.desc())
+        ).all()
+        if not candidates:
+            raise HTTPException(status_code=404, detail=f"Презентация «{title}» не найдена")
+        task = candidates[0]
+
+    request = dict(task.request or {})
+    slides = list(request.get("slides") or [])
+    low = instruction.lower()
+    changed = {}
+
+    def empty_slide() -> dict:
+        return {"type": "text", "title": "Пустой слайд", "bullets": []}
+
+    if "в конец" in low and "слайд" in low and "добав" in low:
+        slides.append(empty_slide())
+        changed["slides"] = slides
+        changed["slides_count"] = max(len(slides), request.get("slides_count") or 0)
+    elif "в начало" in low and "слайд" in low and "добав" in low:
+        slides.insert(0, empty_slide())
+        changed["slides"] = slides
+        changed["slides_count"] = max(len(slides), request.get("slides_count") or 0)
+    elif ("удали" in low or "убери" in low or "удалить" in low) and "слайд" in low:
+        if not slides:
+            raise HTTPException(
+                status_code=422,
+                detail="В презентации нет структурированных слайдов для удаления",
+            )
+        if "перв" in low:
+            slides.pop(0)
+        else:
+            slides.pop()
+        changed["slides"] = slides
+        changed["slides_count"] = max(len(slides), 1)
+    else:
+        rename = re.search(
+            r"переимен[а-яё]+\s*(?:в|на)?\s*[«\"']?(.+?)[»\"']?\s*$",
+            instruction,
+            re.IGNORECASE,
+        )
+        if rename and rename.group(1).strip():
+            changed["title"] = rename.group(1).strip()[:200]
+        else:
+            changed["instruction"] = instruction[:4000]
+
+    if "переимен" in low and not changed.get("title"):
+        raise HTTPException(status_code=422, detail="Не удалось распознать новое название")
+
+    changes = TaskRebuild.model_validate(changed)
+    new_task = rebuild_task(db, user, task, changes)
+    return {
+        "task_id": new_task.id,
+        "parent_task_id": new_task.parent_task_id,
+        "title": new_task.title,
+        "status": new_task.status,
+        "progress": new_task.progress,
+        "resolved_from": task.title,
+        "applied_changes": list(changed.keys()),
+    }
 
 
 def _result(args: dict, user: User, db: Session) -> dict:
