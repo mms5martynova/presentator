@@ -240,7 +240,7 @@ async function extractFonts(pdf, pageCount, signal, rawBuffer) {
     const base = name.replace(/\s*(bold|light|book|bbook|italic|oblique|regular|medium|black|semibold|MT)$/i, '').trim() || name
     const weight = name.slice(base.length).trim()
     if (!weightsByFont.has(base)) weightsByFont.set(base, new Set())
-    weightsByFont.get(base).add(weight || 'Regular'))
+    weightsByFont.get(base).add(weight || 'Regular')
   }
   const arialEntry = ranked.find(([name]) => /arial/i.test(name))
   const primaryEntry = ranked.find(([name]) => !/arial|myriad|calibri|times/i.test(name))
