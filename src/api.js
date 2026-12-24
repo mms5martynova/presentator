@@ -160,6 +160,7 @@ function mapTask(row) {
     want_pdf: row.want_pdf,
     request: row.request,
     outline: row.outline,
+    ai_generated: Boolean(row.request?.ai_generated || row.outline?.some((slide) => slide.visualAdvisor)),
     has_pptx: !!row.pptx_key,
     has_pdf: !!row.pdf_key,
     created_at: row.created_at,
