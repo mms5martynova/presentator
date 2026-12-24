@@ -71,6 +71,7 @@ export default function TaskPage() {
         <div className="page-title-row">
           <h1 className="title">{task.title}</h1>
           <StatusBadge status={task.status} />
+          {task.ai_generated && <span className="tag tag-ai">Собрано с помощью AI</span>}
         </div>
         <p className="muted small">Создано {formatDate(task.created_at)}</p>
       </header>
