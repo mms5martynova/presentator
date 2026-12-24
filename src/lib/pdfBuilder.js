@@ -332,13 +332,24 @@ async function loadFont(doc, url, fileName, style) {
   doc.addFont(fileName, 'DejaVuSans', style)
 }
 
+function mapProfileAssets(assets) {
+  if (!assets) return null
+  const pick = (pattern) =>
+    Object.entries(assets).find(([key]) => pattern.test(key))?.[1] ?? null
+  return {
+    logoVertical: pick(/vertical/i),
+    logoHorizontal: pick(/horizontal/i),
+    wave: pick(/wave|волн/i),
+  }
+}
+
 export async function buildPdf(title, slides, presentationTheme) {
   const visualAdvisor = slides.some((slide) => slide.visualAdvisor)
   const colors = Object.fromEntries(Object.entries(presentationTheme.colors).map(([key, hex]) => [key, hexToRgb(hex)]))
   const theme = { colors, font: 'DejaVuSans' }
   const brandAssets = presentationTheme.brandId === 'rosvodokanal'
     ? await loadBrandAssets()
-    : null
+    : mapProfileAssets(presentationTheme.brandAssets)
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [SLIDE_W, SLIDE_H] })
   await loadFont(doc, '/fonts/DejaVuSans.ttf', 'DejaVuSans.ttf', 'normal')
   await loadFont(doc, '/fonts/DejaVuSans-Bold.ttf', 'DejaVuSans-Bold.ttf', 'bold')
