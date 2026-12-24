@@ -128,7 +128,7 @@ export default function TaskPage() {
             disabled={!task.has_pptx}
             onClick={() => setQaRunning(true)}
           >
-            QA-проверка бренбука
+            QA-проверка брендбука
           </button>
           <button
             type="button"
@@ -225,6 +225,10 @@ export default function TaskPage() {
           loadBlob={() => getPreviewBlob(task._pdf_key)}
           onClose={() => setPreviewing(false)}
         />
+      )}
+
+      {qaRunning && (
+        <QaReportDialog task={task} onClose={() => setQaRunning(false)} />
       )}
     </section>
   )

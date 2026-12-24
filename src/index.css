@@ -1420,3 +1420,55 @@ li > .delete-confirm-row {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* QA report */
+.qa-check-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qa-check {
+  border: 1px solid var(--neutral-200);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+}
+
+.qa-pass {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
+.qa-warn {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.qa-fail {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.qa-check-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qa-problems {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.qa-ok {
+  color: var(--success-600, #16a34a);
+}

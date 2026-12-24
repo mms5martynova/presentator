@@ -196,7 +196,7 @@ async function checkColors(zip, slideFiles, allowedColors) {
   }
 }
 
-function checkSafeArea(zip, slideFiles, sldSz) {
+async function checkSafeArea(zip, slideFiles, sldSz) {
   const problems = []
   const safeBottom = sldSz.height * (1 - SAFE_MARGIN_RATIO)
   const safeRight = sldSz.width * (1 - SAFE_MARGIN_RATIO)
