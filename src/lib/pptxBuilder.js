@@ -161,6 +161,38 @@ function applyMasterElements(slide, theme, layoutImages = []) {
   }
 }
 
+function pickProfileAsset(assets, pattern) {
+  return Object.entries(assets).find(([key]) => pattern.test(key))?.[1] ?? null
+}
+
+function defineProfileMasters(pres, theme) {
+  const assets = theme.brandAssets
+  const logoVertical = pickProfileAsset(assets, /vertical/i)
+  const logoHorizontal = pickProfileAsset(assets, /horizontal/i)
+  const wave = pickProfileAsset(assets, /wave|волн/i)
+  if (!logoVertical && !logoHorizontal && !wave) return null
+  const width = 13.333
+  const waveHeight = 0.78
+  const coverWaveHeight = 3.1
+  const closingWaveHeight = 1.8
+  const coverObjects = [
+    ...(logoVertical ? [{ image: { data: logoVertical, x: 5.78, y: 0.32, w: 1.77, h: 2.38 } }] : []),
+    ...(wave ? [{ image: { data: wave, x: 0, y: 7.5 - coverWaveHeight, w: width, h: coverWaveHeight } }] : []),
+  ]
+  const contentObjects = [
+    ...(logoHorizontal ? [{ image: { data: logoHorizontal, x: 11.62, y: 0.24, w: 1.28, h: 0.48 } }] : []),
+    ...(wave ? [{ image: { data: wave, x: 0, y: 7.5 - waveHeight, w: width, h: waveHeight } }] : []),
+  ]
+  const closingObjects = [
+    ...(logoVertical ? [{ image: { data: logoVertical, x: 5.94, y: 1.02, w: 1.45, h: 1.95 } }] : []),
+    ...(wave ? [{ image: { data: wave, x: 0, y: 7.5 - closingWaveHeight, w: width, h: closingWaveHeight } }] : []),
+  ]
+  pres.defineSlideMaster({ title: 'BrandProfileCover', background: { color: theme.colors.dark }, objects: coverObjects })
+  pres.defineSlideMaster({ title: 'BrandProfileContent', background: { color: theme.colors.light }, objects: contentObjects })
+  pres.defineSlideMaster({ title: 'BrandProfileClosing', background: { color: theme.colors.light }, objects: closingObjects })
+  return { cover: 'BrandProfileCover', content: 'BrandProfileContent', closing: 'BrandProfileClosing' }
+}
+
 export async function buildPptx(title, slides, theme) {
   theme = await enrichBrandTheme(theme)
   const isImportedTemplate = !!(theme.masterImages || theme.masterShapes)
@@ -170,8 +202,12 @@ export async function buildPptx(title, slides, theme) {
   pres.layout = 'LAYOUT_WIDE'
   pres.defineSlideMaster({ title: 'Content', background: { color: c.light }, objects: [] })
   pres.defineSlideMaster({ title: 'TitleOnly', background: { color: c.light }, objects: [] })
-  const brandMasters = theme.brandAssets ? defineRosvodokanalMasters(pres, theme) : null
-
+  //const brandMasters = theme.brandAssets ? defineRosvodokanalMasters(pres, theme) : null
+  const brandMasters = theme.brandId === 'rosvodokanal' && theme.brandAssets
+    ? defineRosvodokanalMasters(pres, theme)
+    : theme.brandAssets && !theme.masterImages && !theme.masterShapes
+      ? defineProfileMasters(pres, theme)
+      : null
   const titleFontSize = theme.titleFontSize ?? 36
   const headingFontSize = theme.headingFontSize ?? 26
   const layouts = theme.layouts ?? []
