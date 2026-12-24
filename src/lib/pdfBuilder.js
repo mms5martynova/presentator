@@ -64,12 +64,6 @@ function addTitleSlide(doc, title, theme, visualAdvisor, brandAssets) {
     doc.setGState(new doc.GState({ opacity: 0.08 }))
     doc.rect(0, 0, SLIDE_W, SLIDE_H, 'F')
     doc.setGState(new doc.GState({ opacity: 1 }))
-    setFill(doc, c.primary)
-    doc.roundedRect(SLIDE_W - 42, 10, 24, 9, 2, 2, 'F')
-    setText(doc, [255, 255, 255])
-    doc.setFont(theme.font, 'bold')
-    doc.setFontSize(11)
-    doc.text('AI', SLIDE_W - 30, 16, { align: 'center' })
   }
 
   setText(doc, visualAdvisor ? c.dark : [255, 255, 255])
@@ -88,14 +82,7 @@ function addTitleSlide(doc, title, theme, visualAdvisor, brandAssets) {
 
 function addSlideHeader(doc, spec, theme, brandAssets) {
   const c = theme.colors
-  if (spec.visualAdvisor) {
-    setFill(doc, c.primary)
-    doc.roundedRect(SLIDE_W - 42, 10, 24, 9, 2, 2, 'F')
-    setText(doc, [255, 255, 255])
-    doc.setFont(theme.font, 'bold')
-    doc.setFontSize(11)
-    doc.text('AI', SLIDE_W - 30, 16, { align: 'center' })
-  }
+
   setText(doc, c.dark)
   doc.setFont(theme.font, 'bold')
   doc.setFontSize(22)
