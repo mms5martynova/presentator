@@ -4,6 +4,7 @@ import { api, downloadResult, downloadPdfResult, getPreviewBlob } from '../api.j
 import PreviewDialog from '../components/PreviewDialog.jsx'
 import RebuildDialog from '../components/RebuildDialog.jsx'
 import EditContentDialog from '../components/EditContentDialog.jsx'
+import QaReportDialog from '../components/QaReportDialog.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { formatDate, isActiveStatus, SLIDE_TYPE_LABELS } from '../labels.js'
 
@@ -16,6 +17,7 @@ export default function TaskPage() {
   const [rebuilding, setRebuilding] = useState(false)
   const [editingContent, setEditingContent] = useState(false)
   const [previewing, setPreviewing] = useState(false)
+  const [qaRunning, setQaRunning] = useState(false)
 
   const load = useCallback(() => {
     api
@@ -119,6 +121,14 @@ export default function TaskPage() {
             onClick={() => setEditingContent(true)}
           >
             Изменить содержание
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={!task.has_pptx}
+            onClick={() => setQaRunning(true)}
+          >
+            QA-проверка бренбука
           </button>
           <button
             type="button"
