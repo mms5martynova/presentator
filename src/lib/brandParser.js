@@ -1,4 +1,5 @@
 import * as pdfjs from 'pdfjs-dist'
+import { inflate } from 'pako'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
@@ -193,6 +194,7 @@ async function extractFonts(pdf, pageCount, signal) {
     }
     page.cleanup()
   }
+  
   const ranked = [...frequencies.entries()].sort((a, b) => b[1] - a[1])
   const arialEntry = ranked.find(([name]) => /arial/i.test(name))
   const primaryEntry = ranked.find(([name]) => !/arial/i.test(name))
