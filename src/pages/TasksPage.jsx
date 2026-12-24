@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { api } from '../api.js'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { formatDate, isActiveStatus } from '../labels.js'
+import { listTemplates } from '../templatesApi.js'
+import { getThemes } from '../lib/pptxBuilder.js'
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'Все' },
@@ -11,6 +13,25 @@ const STATUS_FILTERS = [
   { value: 'failed', label: 'С ошибками' },
 ]
 
+const BUILT_IN_TEMPLATE_NAMES = Object.fromEntries([
+  ...getThemes().map((theme) => [theme.key, theme.name]),
+  ['rosvodokanal', 'Росводоканал'],
+])
+
+function getAppliedTemplateName(task, templates) {
+  const request = task.request ?? {}
+  const versionId = request.template_version_id
+  const templateId = request.template_id
+
+  if (versionId) {
+    const versionTemplate = templates.find((template) => template.versions?.some((version) => version.id === versionId))
+    if (versionTemplate) return versionTemplate.name
+  }
+  if (templateId && BUILT_IN_TEMPLATE_NAMES[templateId]) return BUILT_IN_TEMPLATE_NAMES[templateId]
+  const template = templates.find((item) => item.id === templateId)
+  return template?.name || 'Стандартная'
+}
+
 export default function TasksPage() {
   const [tasks, setTasks] = useState(null)
   const [error, setError] = useState('')
@@ -18,6 +39,7 @@ export default function TasksPage() {
   const [search, setSearch] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [deleting, setDeleting] = useState(null)
+  const [templates, setTemplates] = useState([])
 
   const load = useCallback(() => {
     api
@@ -32,6 +54,18 @@ export default function TasksPage() {
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    let cancelled = false
+    listTemplates()
+      .then((data) => {
+        if (!cancelled) setTemplates(data)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (!tasks?.some((task) => isActiveStatus(task.status))) return undefined
@@ -116,6 +150,7 @@ export default function TasksPage() {
                   <strong className="list-title">{task.title}</strong>
                   <div className="list-item-meta">
                     <span className="muted small">{formatDate(task.created_at)}</span>
+                    <span className="tag">Шаблон: {getAppliedTemplateName(task, templates)}</span>
                     {slideCount(task) > 0 && (
                       <span className="tag">{slideCount(task)} слайдов</span>
                     )}
