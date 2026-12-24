@@ -212,7 +212,6 @@ export async function buildPptx(title, slides, theme) {
       x: 1.1, y: 2.55, w: 11.1, h: 1.3,
       fontSize: titleFontSize, bold: true, color: c.dark, fontFace: theme.headingFont, align: 'center',
     })
-    addLogo(titleSlide, theme)
   } else {
     titleSlide.addText(title, {
       x: 0.8, y: 2.5, w: 11.4, h: 1.5,
@@ -257,7 +256,6 @@ function addSlide(pres, spec, theme, visualAdvisor = false, pageNumber = 1, head
   } else if (visualAdvisor) {
     slide.background = { color: 'E2E8F0' }
     slide.addShape('rect', { x: 0, y: 0, w: 13.333, h: 7.5, fill: { color: theme.colors.primary, transparency: 92 }, line: { color: theme.colors.primary, transparency: 100 } })
-    addLogo(slide, theme)
   }
 
   const titleBox = layout?.title ?? theme.layout
