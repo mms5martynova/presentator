@@ -175,22 +175,58 @@ function categorizeColors(colors) {
   return colors
 }
 
-async function extractFonts(pdf, pageCount, signal) {
-  const frequencies = new Map()
-  const sampleByFont = new Map()
+async function extractFontNamesFromRaw(buffer) {
+  const latin = new TextDecoder('latin1').decode(buffer)
+  const names = new Set()
+  let idx = 0
+  while ((idx = latin.indexOf('stream', idx + 1)) !== -1) {
+    let start = idx + 6
+    if (latin[start] === '\r') start += 1
+    if (latin[start] === '\n') start += 1
+    const end = latin.indexOf('endstream', start)
+    if (end === -1) continue
+    try {
+      const decoded = inflate(latin.slice(start, end).split('').map((ch) => ch.charCodeAt(0) & 0xff))
+      const text = new TextDecoder('latin1').decode(decoded)
+      for (const match of text.matchAll(/\/BaseFont\s*\/([A-Za-z0-9+#\-_]+)/g)) names.add(match[1])
+    } catch {
+      continue
+    }
+  }
+  return [...names]
+}
+
+function cleanFontName(raw) {
+  const base = raw.replace(/^[A-Z]{6}\+/, '')
+  return base
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/MT$/, '')
+    .trim()
+}
+
+async function extractFonts(pdf, pageCount, signal, rawBuffer) {
+  // Generic font names from text spans are unreliable; real family names come
+  // from the raw /BaseFont entries inside the PDF's compressed object streams.
+  const namesWithCounts = new Map()
+  if (rawBuffer) {
+    for (const raw of await extractFontNamesFromRaw(rawBuffer)) {
+      const name = cleanFontName(raw)
+      if (!name) continue
+      namesWithCounts.set(name, (namesWithCounts.get(name) ?? 0) + 1)
+    }
+  }
+  const spanNames = new Map()
+  let sampleText = null
   for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
     if (signal?.aborted) throw new DOMException('Отменено', 'AbortError')
     const page = await pdf.getPage(pageNumber)
     const content = await page.getTextContent()
     for (const item of content.items) {
       if (!item.str || !item.str.trim()) continue
+      if (!sampleText) sampleText = item.str.trim()
       const style = content.styles?.[item.fontName]
-      const fontFamily = style?.fontFamily || item.fontName
-      if (!fontFamily) continue
-      const normalized = fontFamily.replace(/^g_d0_f\d+$|^g_d\d+_f\d+$/i, '').replace(/_/g, ' ').trim()
-      if (!normalized || /^g_d/i.test(normalized)) continue
-      frequencies.set(normalized, (frequencies.get(normalized) ?? 0) + item.str.length)
-      if (!sampleByFont.has(normalized)) sampleByFont.set(normalized, item.str.trim())
+      if (!style?.fontFamily) continue
+      spanNames.set(style.fontFamily, (spanNames.get(style.fontFamily) ?? 0) + item.str.length)
     }
     page.cleanup()
   }
