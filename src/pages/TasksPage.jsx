@@ -119,6 +119,7 @@ export default function TasksPage() {
                     {slideCount(task) > 0 && (
                       <span className="tag">{slideCount(task)} слайдов</span>
                     )}
+                    {task.ai_generated && <span className="tag tag-ai">Собрано с помощью AI</span>}
                     {task.has_pdf && <span className="tag tag-success">PDF</span>}
                   </div>
                 </div>
