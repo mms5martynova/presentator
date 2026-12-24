@@ -167,6 +167,14 @@ export default function GeneratePage() {
       setError('Опишите содержание презентации или добавьте структурированные данные')
       return
     }
+    const aiGenerated = analyzeRequest({
+      title: form.title,
+      text: form.text,
+      slides: slides || [],
+      slides_count: Number(form.slidesCount),
+      audience: form.audience,
+      tone: form.tone,
+    }).visualAdvisor
     setSubmitting(true)
     try {
       const task = await api.createTask({
@@ -177,6 +185,7 @@ export default function GeneratePage() {
         language: form.language,
         audience: form.audience.trim() || null,
         tone: form.tone.trim() || null,
+        ai_generated: aiGenerated,
         template_id: form.theme.templateId,
         template_version_id: form.theme.templateVersionId,
         want_pdf: form.wantPdf,
