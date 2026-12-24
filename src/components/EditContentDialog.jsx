@@ -96,6 +96,11 @@ export default function EditContentDialog({ task, onClose, onRebuilt }) {
     setSlides((current) => current.map((slide, i) => (i === index ? { ...slide, ...patch } : slide)))
   }
 
+  const removeSlide = (index) => {
+    setDirty(true)
+    setSlides((current) => current.filter((_, slideIndex) => slideIndex !== index))
+  }
+
   const updateTableCell = (slideIndex, row, col, value) => {
     setDirty(true)
     setSlides((current) => current.map((slide, i) => {
@@ -167,6 +172,15 @@ export default function EditContentDialog({ task, onClose, onRebuilt }) {
                 <div className="edit-slide-head">
                   <span className="rebuild-slide-index">{index + 1}</span>
                   <span className="tag">{SLIDE_TYPE_LABELS[slide.type] ?? slide.type}</span>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-small edit-slide-remove"
+                    disabled={slides.length === 1}
+                    onClick={() => removeSlide(index)}
+                    title={slides.length === 1 ? 'В презентации должен остаться хотя бы один слайд' : 'Удалить слайд'}
+                  >
+                    Удалить слайд
+                  </button>
                 </div>
 
                 <label className="field">
