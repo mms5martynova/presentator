@@ -231,18 +231,21 @@ async function extractFonts(pdf, pageCount, signal, rawBuffer) {
     page.cleanup()
   }
   
-  const ranked = [...frequencies.entries()].sort((a, b) => b[1] - a[1])
-  const arialEntry = ranked.find(([name]) => /arial/i.test(name))
-  const primaryEntry = ranked.find(([name]) => !/arial/i.test(name))
+  const hasRealNames = namesWithCounts.size > 0
+  const ranked = hasRealNames
+    ? [...namesWithCounts.entries()].sort((a, b) => b[1] - a[1])
+    : [...spanNames.entries()].sort((a, b) => b[1] - a[1])
   const weightsByFont = new Map()
   for (const [name] of ranked) {
-    const base = name.replace(/\s*(bold|light|book|italic|oblique|regular|medium|black|semibold)$/i, '').trim() || name
-    const weight = name.slice(base.length).trim() || 'Regular'
+    const base = name.replace(/\s*(bold|light|book|bbook|italic|oblique|regular|medium|black|semibold|MT)$/i, '').trim() || name
+    const weight = name.slice(base.length).trim()
     if (!weightsByFont.has(base)) weightsByFont.set(base, new Set())
-    weightsByFont.get(base).add(weight)
+    weightsByFont.get(base).add(weight || 'Regular'))
   }
+  const arialEntry = ranked.find(([name]) => /arial/i.test(name))
+  const primaryEntry = ranked.find(([name]) => !/arial|myriad|calibri|times/i.test(name))
   const primaryBase = primaryEntry
-    ? primaryEntry[0].replace(/\s*(bold|light|book|italic|oblique|regular|medium|black|semibold)$/i, '').trim() || primaryEntry[0]
+    ? primaryEntry[0].replace(/\s*(bold|light|book|bbook|italic|oblique|regular|medium|black|semibold|MT)$/i, '').trim() || primaryEntry[0]
     : null
   const weights = primaryBase ? [...weightsByFont.get(primaryBase) ?? []] : []
   return {
@@ -251,7 +254,7 @@ async function extractFonts(pdf, pageCount, signal, rawBuffer) {
           family: primaryBase,
           weights: weights.length ? weights : ['Regular'],
           mapping: mapWeights(weights),
-          sample: sampleByFont.get(primaryEntry[0]) ?? null,
+          sample: sampleText,
         }
       : null,
     fallback: {
@@ -584,7 +587,7 @@ export async function parseBrandbookPdf(file, { onStep, onProgress, signal } = {
     }
 
     onStep?.('fonts', 'Извлекаю шрифты…')
-    const fonts = await extractFonts(pdf, pageCount, signal)
+    const fonts = await extractFonts(pdf, pageCount, signal, buffer)
 
     onStep?.('assets', 'Извлекаю ассеты…')
     const assets = await extractAssets(
