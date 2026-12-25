@@ -54,6 +54,11 @@ export async function getBrandProfile(profileId) {
 }
 
 export async function getBrandProfileForTemplate(templateId) {
+  // template_id в brand_profiles — uuid; строковые идентификаторы тем
+  // ('default', 'corporate', 'rosvodokanal') профиля не имеют.
+  if (!templateId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(templateId))) {
+    return null
+  }
   const { data, error } = await supabase
     .from('brand_profiles')
     .select(PROFILE_QUERY)

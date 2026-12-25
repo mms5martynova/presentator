@@ -11,8 +11,28 @@ function emptySlide() {
 
 // Новое название берём из последней кавычной группы: «Переименуй презентацию
 // «Новая» в «Итоги 2026»» → «Итоги 2026». Поддерживаются «», "", ''.
-function extractRenameTarget(instruction) {
+// Название шаблона — из последних кавычек команды.
+function extractTemplateName(instruction) {
   const quoted = [...instruction.matchAll(/[«"]([^»"]+)[»"]|'([^']+)'/g)]
+  if (!quoted.length) return null
+  const match = quoted[quoted.length - 1]
+  return (match[1] || match[2] || '').trim() || null
+}
+
+async function findTemplateId(name) {
+  const needle = name.toLowerCase()
+  const { data, error } = await supabase
+    .from('templates')
+    .select('id, name')
+    .order('updated_at', { ascending: false })
+    .limit(50)
+  if (error) throw new Error('Не удалось получить список шаблонов')
+  const match = (data || []).find((row) => row.name?.toLowerCase().includes(needle))
+  if (!match) throw new Error(`Шаблон «${name}» не найден. Загрузите его в разделе «Корпоративные шаблоны»`)
+  return match.id
+}
+
+function extractRenameTarget(instruction) {  const quoted = [...instruction.matchAll(/[«"]([^»"]+)[»"]|'([^']+)'/g)]
   if (quoted.length >= 2) {
     const match = quoted[quoted.length - 1]
     return (match[1] || match[2] || '').trim()
@@ -62,6 +82,12 @@ export async function mcpUpdatePresentation({ taskId, title, instruction }) {
     else slides.pop()
     changed.slides = slides
     changed.slides_count = Math.max(slides.length, 1)
+  } else if (/шаблон|оформлен/.test(low) && /примени|установи|поставь|возьми/.test(low)) {
+    const templateName = extractTemplateName(instruction)
+    if (!templateName) {
+      throw new Error('Не удалось распознать название шаблона. Укажите его в кавычках: примени шаблон «Росводоканал»')
+    }
+    changed.template_id = await findTemplateId(templateName)
   } else {
     const newName = extractRenameTarget(instruction)
     if (newName) {
