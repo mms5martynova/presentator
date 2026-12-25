@@ -8,6 +8,7 @@ function toEditable(slide) {
     type: slide.type,
     title: slide.title ?? '',
     bullets: (slide.bullets ?? []).join('\n'),
+    comment: slide.comment ?? '',
   }
   if (slide.table) {
     editable.table = {
@@ -76,6 +77,9 @@ function toRequestSlide(editable) {
       right_items: toLines(editable.comparison.right_items),
     }
   }
+  const comment = editable.comment?.trim()
+  if (comment) slide.comment = comment
+  else delete slide.comment
   return slide
 }
 
@@ -172,6 +176,12 @@ export default function EditContentDialog({ task, onClose, onRebuilt }) {
                 <div className="edit-slide-head">
                   <span className="rebuild-slide-index">{index + 1}</span>
                   <span className="tag">{SLIDE_TYPE_LABELS[slide.type] ?? slide.type}</span>
+                  {slide.comment.trim() && (
+                    <span className="comment-badge" tabIndex={0}>
+                      Комментарий
+                      <span className="comment-tooltip">{slide.comment}</span>
+                    </span>
+                  )}
                   <button
                     type="button"
                     className="btn btn-danger btn-small edit-slide-remove"
@@ -191,6 +201,18 @@ export default function EditContentDialog({ task, onClose, onRebuilt }) {
                     onChange={(e) => updateSlide(index, { title: e.target.value })}
                     maxLength={200}
                   />
+                </label>
+
+                <label className="field">
+                  <span className="label">Комментарий к слайду</span>
+                  <input
+                    className="input"
+                    value={slide.comment}
+                    placeholder="Имя пользователя: замечание/комментарий"
+                    onChange={(e) => updateSlide(index, { comment: e.target.value })}
+                    maxLength={500}
+                  />
+                  <span className="hint">Покажется всплывающей подсказкой справа от слайда в структуре.</span>
                 </label>
 
                 {(!slide.table && !slide.chart && !slide.comparison) && (
