@@ -503,6 +503,46 @@ h2 {
   flex-wrap: wrap;
 }
 
+.comment-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid #f0abfc;
+  background: #fdf4ff;
+  color: #a21caf;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: help;
+  white-space: nowrap;
+}
+
+.comment-tooltip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #312e39;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: normal;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.comment-badge:hover .comment-tooltip,
+.comment-badge:focus .comment-tooltip {
+  display: block;
+}
+
 .outline-number {
   display: inline-flex;
   align-items: center;
