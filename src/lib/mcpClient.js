@@ -9,6 +9,18 @@ function emptySlide() {
   return { type: 'text', title: 'Пустой слайд', bullets: [] }
 }
 
+// Новое название берём из последней кавычной группы: «Переименуй презентацию
+// «Новая» в «Итоги 2026»» → «Итоги 2026». Поддерживаются «», "", ''.
+function extractRenameTarget(instruction) {
+  const quoted = [...instruction.matchAll(/[«"]([^»"]+)[»"]|'([^']+)'/g)]
+  if (quoted.length >= 2) {
+    const match = quoted[quoted.length - 1]
+    return (match[1] || match[2] || '').trim()
+  }
+  const after = instruction.match(/переимен[а-яё]*\s*(?:презентацию|презентации)?\s*(?:«[^»]*»\s*)?(?:в|на)\s+(?:«)?(.+?)(?:»)?\s*$/i)
+  return after && after[1] ? after[1].trim().slice(0, 200) : null
+}
+
 export async function mcpUpdatePresentation({ taskId, title, instruction }) {
   if (!instruction || !instruction.trim()) {
     throw new Error('Опишите изменение презентации')
@@ -51,12 +63,16 @@ export async function mcpUpdatePresentation({ taskId, title, instruction }) {
     changed.slides = slides
     changed.slides_count = Math.max(slides.length, 1)
   } else {
-    const rename = instruction.match(/переимен[а-яё]+\s*(?:в|на)?\s*[«"']?(.+?)[»"']?\s*$/i)
-    if (rename && rename[1].trim()) {
-      changed.title = rename[1].trim().slice(0, 200)
+    const newName = extractRenameTarget(instruction)
+    if (newName) {
+      changed.title = newName
     } else {
       changed.instruction = instruction.slice(0, 4000)
     }
+  }
+
+  if (/переимен/i.test(low) && !changed.title) {
+    throw new Error('Не удалось распознать новое название. Укажите его в кавычках: переименуй презентацию «Новая» в «Итоги 2026»')
   }
 
   const newRequest = { ...request, ...changed }

@@ -526,18 +526,17 @@ def _update_presentation(args: dict, user: User, db: Session) -> dict:
         changed["slides"] = slides
         changed["slides_count"] = max(len(slides), 1)
     else:
-        rename = re.search(
-            r"переимен[а-яё]+\s*(?:в|на)?\s*[«\"']?(.+?)[»\"']?\s*$",
-            instruction,
-            re.IGNORECASE,
-        )
-        if rename and rename.group(1).strip():
-            changed["title"] = rename.group(1).strip()[:200]
+        new_title = extract_rename_target(instruction)
+        if new_title:
+            changed["title"] = new_title
         else:
             changed["instruction"] = instruction[:4000]
 
     if "переимен" in low and not changed.get("title"):
-        raise HTTPException(status_code=422, detail="Не удалось распознать новое название")
+        raise HTTPException(
+            status_code=422,
+            detail="Не удалось распознать новое название. Укажите его в кавычках: переименуй презентацию «Новая» в «Итоги 2026»",
+        )
 
     changes = TaskRebuild.model_validate(changed)
     new_task = rebuild_task(db, user, task, changes)
@@ -550,6 +549,18 @@ def _update_presentation(args: dict, user: User, db: Session) -> dict:
         "resolved_from": task.title,
         "applied_changes": list(changed.keys()),
     }
+
+
+def extract_rename_target(instruction: str) -> str | None:
+    quoted = re.findall(r"[«\"]([^»\"]+)[»\"]|'([^']+)'", instruction)
+    if len(quoted) >= 2:
+        return (quoted[-1][0] or quoted[-1][1] or "").strip()[:200] or None
+    after = re.search(
+        r"переимен[а-яё]*\s*(?:презентацию|презентации)?\s*(?:«[^»]*»\s*)?(?:в|на)\s+(?:«)?(.+?)(?:»)?\s*$",
+        instruction,
+        re.IGNORECASE,
+    )
+    return after.group(1).strip()[:200] if after and after.group(1).strip() else None
 
 
 def _result(args: dict, user: User, db: Session) -> dict:
