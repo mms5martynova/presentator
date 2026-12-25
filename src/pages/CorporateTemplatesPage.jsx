@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import TemplateFormDialog from '../components/TemplateFormDialog.jsx'
-import { useAuth } from '../AuthContext.jsx'
 import { formatDate } from '../labels.js'
-import { deleteTemplate, installReferenceTemplate, listTemplates } from '../templatesApi.js'
+import { installReferenceTemplate, listTemplates } from '../templatesApi.js'
 import {
   deleteBrandProfile,
   downloadProfileJson,
@@ -25,14 +24,11 @@ function MiniPalette({ profile }) {
 
 export default function CorporateTemplatesPage() {
   const navigate = useNavigate()
-  const { user } = useAuth()
   const [templates, setTemplates] = useState(null)
   const [profiles, setProfiles] = useState(null)
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
   const [installing, setInstalling] = useState(false)
-  const [deletingId, setDeletingId] = useState(null)
-  const [confirmDeleteId, setConfirmDeleteId] = useState(null)
 
   const load = useCallback(() => {
     listTemplates()
@@ -71,20 +67,6 @@ export default function CorporateTemplatesPage() {
       setProfiles((current) => current.filter((item) => item.id !== profile.id))
     } catch (err) {
       setError(err.message)
-    }
-  }
-
-  const confirmDelete = async (template) => {
-    setDeletingId(template.id)
-    setError('')
-    try {
-      await deleteTemplate(template)
-      setTemplates((current) => current.filter((item) => item.id !== template.id))
-      setConfirmDeleteId(null)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setDeletingId(null)
     }
   }
 
@@ -130,7 +112,7 @@ export default function CorporateTemplatesPage() {
         <ul className="list">
           {templates.map((template) => (
             <li key={template.id}>
-              <Link to={`/corporate-templates/${template.id}`} className="card list-item list-item-wrap">
+              <Link to={`/corporate-templates/${template.id}`} className="card list-item">
                 <div className="list-item-main">
                   <strong className="list-title">{template.name}</strong>
                   <div className="list-item-meta">
@@ -142,30 +124,6 @@ export default function CorporateTemplatesPage() {
                   {template.current && <span className="tag tag-success">Версия {template.current.version_number}</span>}
                 </div>
               </Link>
-              {user?.id === template.created_by && (
-                <div className="delete-confirm-row">
-                  {confirmDeleteId === template.id ? (
-                    <>
-                      <span className="muted small">Удалить шаблон и все его версии?</span>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        disabled={deletingId === template.id}
-                        onClick={() => confirmDelete(template)}
-                      >
-                        {deletingId === template.id ? 'Удаляем…' : 'Удалить'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => setConfirmDeleteId(null)}
-                      >
-                        Отмена
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
             </li>
           ))}
         </ul>
