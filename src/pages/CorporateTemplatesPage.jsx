@@ -142,38 +142,7 @@ export default function CorporateTemplatesPage() {
                   {template.current && <span className="tag tag-success">Версия {template.current.version_number}</span>}
                 </div>
               </Link>
-              {user?.id === template.created_by && (
-                <div className="delete-confirm-row">
-                  {confirmDeleteId === template.id ? (
-                    <>
-                      <span className="muted small">Удалить шаблон и все его версии?</span>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        disabled={deletingId === template.id}
-                        onClick={() => confirmDelete(template)}
-                      >
-                        {deletingId === template.id ? 'Удаляем…' : 'Удалить'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => setConfirmDeleteId(null)}
-                      >
-                        Отмена
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setConfirmDeleteId(template.id)}
-                    >
-                      Удалить ✕
-                    </button>
-                  )}
-                </div>
-              )}
+
             </li>
           ))}
         </ul>
