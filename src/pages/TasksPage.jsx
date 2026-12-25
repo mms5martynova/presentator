@@ -166,36 +166,7 @@ export default function TasksPage() {
                 </div>
               </Link>
 
-              {confirmDelete === task.id ? (
-                <div className="delete-confirm">
-                  <span className="muted small">Удалить презентацию?</span>
-                  <button
-                    type="button"
-                    className="btn btn-danger btn-sm"
-                    disabled={deleting === task.id}
-                    onClick={() => handleDelete(task)}
-                  >
-                    {deleting === task.id ? 'Удаляем…' : 'Удалить'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => setConfirmDelete(null)}
-                  >
-                    Отмена
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-delete-task"
-                  aria-label="Удалить"
-                  disabled={isActiveStatus(task.status)}
-                  onClick={() => setConfirmDelete(task.id)}
-                >
-                  ✕
-                </button>
-              )}
+
             </li>
           ))}
         </ul>
