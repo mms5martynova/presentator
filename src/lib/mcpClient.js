@@ -60,7 +60,15 @@ export async function mcpUpdatePresentation({ taskId, title, instruction }) {
     parent = (data || []).find((row) => row.title?.toLowerCase().includes(needle))
     if (!parent) throw new Error(`Презентация «${title.trim()}» не найдена`)
   } else {
-    throw new Error('Укажите название презентации или выберите её из истории')
+    // Название не указано — берём последнюю презентацию из истории.
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('id, title, request, outline')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (error || !data) throw new Error('В истории нет ни одной презентации — создайте её сначала')
+    parent = data
   }
 
   const request = { ...(parent.request || {}) }

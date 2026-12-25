@@ -479,15 +479,10 @@ def _update_presentation(args: dict, user: User, db: Session) -> dict:
 
     task = None
     task_id = str(args.get("task_id") or "").strip()
+    title = str(args.get("title") or "").strip()
     if task_id:
         task = get_owned_task(db, user, task_id)
-    else:
-        title = str(args.get("title") or "").strip()
-        if not title:
-            raise HTTPException(
-                status_code=422,
-                detail="Укажите task_id или title презентации",
-            )
+    elif title:
         candidates = db.scalars(
             select(Task)
             .where(Task.owner_id == user.id, Task.title.ilike(f"%{title}%"))
@@ -496,6 +491,19 @@ def _update_presentation(args: dict, user: User, db: Session) -> dict:
         if not candidates:
             raise HTTPException(status_code=404, detail=f"Презентация «{title}» не найдена")
         task = candidates[0]
+    else:
+        # Название не указано — берём последнюю презентацию пользователя.
+        task = db.scalar(
+            select(Task)
+            .where(Task.owner_id == user.id)
+            .order_by(Task.created_at.desc())
+            .limit(1)
+        )
+        if task is None:
+            raise HTTPException(
+                status_code=404,
+                detail="В истории нет ни одной презентации — создайте её сначала",
+            )
 
     request = dict(task.request or {})
     slides = list(request.get("slides") or [])

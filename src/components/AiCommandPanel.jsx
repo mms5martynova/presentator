@@ -122,7 +122,7 @@ export default function AiCommandPanel() {
               className="input"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
-              placeholder="Название, например «Новая» (необязательно)"
+              placeholder="Название, например «Новая» (необязательно — без него берётся последняя презентация)"
               disabled={working}
             />
           </label>
