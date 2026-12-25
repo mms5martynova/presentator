@@ -152,6 +152,12 @@ export default function TaskPage() {
                   <span className="outline-number">{index + 1}</span>
                   <strong>{slide.title}</strong>
                   <span className="tag">{SLIDE_TYPE_LABELS[slide.type] ?? slide.type}</span>
+                  {slide.comment && (
+                    <span className="comment-badge" tabIndex={0}>
+                      Комментарий
+                      <span className="comment-tooltip">{slide.comment}</span>
+                    </span>
+                  )}
                 </div>
                 {slide.reasoning && <p className="muted small">{slide.reasoning}</p>}
                 {slide.bullets && slide.bullets.length > 0 && (
