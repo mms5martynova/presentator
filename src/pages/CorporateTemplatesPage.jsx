@@ -163,14 +163,6 @@ export default function CorporateTemplatesPage() {
                         Отмена
                       </button>
                     </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setConfirmDeleteId(template.id)}
-                    >
-                      Удалить ✕
-                    </button>
                   )}
                 </div>
               )}
