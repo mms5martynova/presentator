@@ -130,7 +130,7 @@ export default function CorporateTemplatesPage() {
         <ul className="list">
           {templates.map((template) => (
             <li key={template.id}>
-              <Link to={`/corporate-templates/${template.id}`} className="card list-item list-item-wrap">
+              <Link to={`/corporate-templates/${template.id}`} className="card list-item">
                 <div className="list-item-main">
                   <strong className="list-title">{template.name}</strong>
                   <div className="list-item-meta">
