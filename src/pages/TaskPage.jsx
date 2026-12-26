@@ -6,7 +6,8 @@ import RebuildDialog from '../components/RebuildDialog.jsx'
 import EditContentDialog from '../components/EditContentDialog.jsx'
 import QaReportDialog from '../components/QaReportDialog.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
-import { formatDate, isActiveStatus, SLIDE_TYPE_LABELS } from '../labels.js'
+import { useAuth } from '../AuthContext.jsx'
+import { formatDate, isActiveStatus, SLIDE_TYPE_LABELS, getSlideComments } from '../labels.js'
 
 export default function TaskPage() {
   const { taskId } = useParams()
@@ -18,6 +19,10 @@ export default function TaskPage() {
   const [editingContent, setEditingContent] = useState(false)
   const [previewing, setPreviewing] = useState(false)
   const [qaRunning, setQaRunning] = useState(false)
+  const [commentSlide, setCommentSlide] = useState(null)
+  const [commentDraft, setCommentDraft] = useState('')
+  const [savingComment, setSavingComment] = useState(false)
+  const { user } = useAuth()
 
   const load = useCallback(() => {
     api
@@ -53,6 +58,48 @@ export default function TaskPage() {
       }
     } catch (err) {
       setDownloadError(err.message)
+    }
+  }
+
+    const openComment = (slide) => {
+    const comments = getSlideComments(slide)
+    setCommentDraft(comments.map((item) => item.text).join('\n'))
+    setCommentSlide(slide.title)
+  }
+
+  const saveComment = async (slide) => {
+    if (savingComment) return
+    setSavingComment(true)
+    try {
+      const existing = getSlideComments(slide)
+      const text = commentDraft.trim()
+      const last = existing[existing.length - 1]
+      let updated
+      if (text && last && last.author === (user?.name || 'Пользователь')) {
+        updated = [...existing.slice(0, -1), { ...last, text }]
+      } else if (text) {
+        updated = [...existing, { text, author: user?.name || 'Пользователь', created_at: new Date().toISOString() }]
+      } else {
+        updated = existing
+      }
+      const nextOutline = task.outline.map((item) => {
+        const slideComments = getSlideComments(item)
+        const isTarget = item.title === slide.title && slideComments.length === existing.length
+        if (!isTarget) return item
+        const next = { ...item }
+        if (updated.length > 0) next.comments = updated
+        else delete next.comments
+        delete next.comment
+        return next
+      })
+      await api.saveTaskOutline(task.id, nextOutline)
+      setTask((prev) => ({ ...prev, outline: nextOutline }))
+      setCommentSlide(null)
+      setCommentDraft('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSavingComment(false)
     }
   }
 
@@ -146,19 +193,62 @@ export default function TaskPage() {
         <section className="outline">
           <h2 className="subtitle">Структура слайдов</h2>
           <ol className="outline-list">
-            {task.outline.map((slide, index) => (
-              <li key={index} className="card outline-item fade-in">
+            {task.outline.map((slide, index) => {
+              const slideComments = getSlideComments(slide)
+              const isEditingComment = commentSlide === slide.title
+              return (
+              <li
+                key={index}
+                className="card outline-item fade-in"
+                onDoubleClick={() => openComment(slide)}
+                title="Двойной клик — комментарий к слайду"
+              >
                 <div className="outline-head">
                   <span className="outline-number">{index + 1}</span>
                   <strong>{slide.title}</strong>
                   <span className="tag">{SLIDE_TYPE_LABELS[slide.type] ?? slide.type}</span>
-                  {slide.comment && (
+                 {slideComments.length > 0 && !isEditingComment && (
                     <span className="comment-badge" tabIndex={0}>
                       Комментарий
-                      <span className="comment-tooltip">{slide.comment}</span>
+                      <span className="comment-tooltip">
+                        {slideComments.map((item, i) => (
+                          <span key={i} className="comment-tooltip-item">
+                            <strong>{item.author}</strong>
+                            {item.created_at && <span className="comment-tooltip-date">, {formatDate(item.created_at)}</span>}
+                            {': '}{item.text}
+                          </span>
+                        ))}
+                      </span>
                     </span>
                   )}
                 </div>
+                {isEditingComment && (
+                  <div className="comment-editor">
+                    <textarea
+                      className="input"
+                      rows={3}
+                      value={commentDraft}
+                      placeholder="Текст комментария…"
+                      autoFocus
+                      onChange={(e) => setCommentDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.stopPropagation()
+                          setCommentSlide(null)
+                        }
+                      }}
+                    />
+                    <div className="comment-editor-actions">
+                      <span className="muted small">От: {user?.name || 'Пользователь'}</span>
+                      <button type="button" className="btn btn-ghost btn-small" onClick={() => setCommentSlide(null)}>
+                        Отмена
+                      </button>
+                      <button type="button" className="btn btn-primary btn-small" disabled={savingComment} onClick={() => saveComment(slide)}>
+                        {savingComment ? 'Сохраняем…' : 'Сохранить'}
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {slide.reasoning && <p className="muted small">{slide.reasoning}</p>}
                 {slide.bullets && slide.bullets.length > 0 && (
                   <ul className="outline-bullets">
@@ -198,6 +288,8 @@ export default function TaskPage() {
                 )}
               </li>
             ))}
+              )
+            })}                     
           </ol>
         </section>
       )}
