@@ -7,6 +7,8 @@ import EditContentDialog from '../components/EditContentDialog.jsx'
 import QaReportDialog from '../components/QaReportDialog.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { useAuth } from '../AuthContext.jsx'
+import { listTemplates } from '../templatesApi.js'
+import { getAppliedTemplateName } from '../lib/templateNames.js'
 import { formatDate, isActiveStatus, SLIDE_TYPE_LABELS, getSlideComments } from '../labels.js'
 
 export default function TaskPage() {
@@ -22,6 +24,7 @@ export default function TaskPage() {
   const [commentSlide, setCommentSlide] = useState(null)
   const [commentDraft, setCommentDraft] = useState('')
   const [savingComment, setSavingComment] = useState(false)
+  const [templates, setTemplates] = useState([])
   const { user } = useAuth()
 
   const load = useCallback(() => {
@@ -120,6 +123,7 @@ export default function TaskPage() {
         <div className="page-title-row">
           <h1 className="title">{task.title}</h1>
           <StatusBadge status={task.status} />
+          <span className="tag tag-template">Шаблон: {getAppliedTemplateName(task, templates)}</span>
           {task.ai_generated && <span className="tag tag-ai">Собрано с помощью AI</span>}
         </div>
         <p className="muted small">Создано {formatDate(task.created_at)}</p>
