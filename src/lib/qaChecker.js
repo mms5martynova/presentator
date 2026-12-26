@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { getBrandProfileForTemplate } from '../brandProfilesApi.js'
 import { ROSVODOKANAL_COLORS } from './pptxBuilder.js'
+import { supabase } from './supabase.js'
 
 // Лёгкий QA-модуль: проверяет готовый PPTX на соответствие бренду.
 // Работает в браузере: распаковывает файл (JSZip), читает XML слайдов.
@@ -11,9 +12,12 @@ const STRETCH_TOLERANCE = 0.12
 const COLOR_CHANNEL_TOLERANCE = 14
 
 export async function runQaCheck(task) {
-  const { data, error } = await import('./supabase.js').then((m) => m.supabase.storage
+  if (!supabase) throw new Error('Проверка недоступна: приложение не подключено к хранилищу')
+  if (!task?._pptx_key) throw new Error('У презентации нет готового файла PPTX для проверки')
+
+  const { data, error } = await supabase.storage
     .from('presentations')
-    .download(task._pptx_key))
+    .download(task._pptx_key)
   if (error || !data) throw new Error('Не удалось скачать PPTX для проверки')
 
   const zip = await JSZip.loadAsync(await data.arrayBuffer())
