@@ -354,15 +354,6 @@ export default function EditContentDialog({ task, onClose, onRebuilt }) {
                   </div>
                 )}
                 <label className="field">
-                  <span className="label">Комментарий к слайду</span>
-                  <input
-                    className="input"
-                    value={slide.newComment}
-                    placeholder="Например: замечание/комментарий"
-                    onChange={(e) => updateSlide(index, { newComment: e.target.value })}
-                    maxLength={500}
-                  />
-                  <span className="hint">Имя автора и дата подставятся автоматически. Покажется всплывающей подсказкой справа от слайда в структуре.</span>
                   {slide.comments.length > 0 && (
                     <span className="comment-list">
                       {slide.comments.map((item, i) => (
