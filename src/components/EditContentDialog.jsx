@@ -181,7 +181,7 @@ export default function EditContentDialog({ task, onClose, onRebuilt }) {
                 <div className="edit-slide-head">
                   <span className="rebuild-slide-index">{index + 1}</span>
                   <span className="tag">{SLIDE_TYPE_LABELS[slide.type] ?? slide.type}</span>
-                  {slide.comment.trim() && (
+                  {slideComments.length > 0 && !isEditingComment && (
                     <span className="comment-badge" tabIndex={0}>
                       Комментарий
                     <span className="comment-tooltip">
