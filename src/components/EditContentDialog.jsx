@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
-import { SLIDE_TYPE_LABELS } from '../labels.js'
+import { useAuth } from '../AuthContext.jsx'
+import { SLIDE_TYPE_LABELS, formatDate, getSlideComments } from '../labels.js'
 
 function toEditable(slide) {
   const editable = {
@@ -8,7 +9,8 @@ function toEditable(slide) {
     type: slide.type,
     title: slide.title ?? '',
     bullets: (slide.bullets ?? []).join('\n'),
-    comment: slide.comment ?? '',
+    comments: getSlideComments(slide),
+    newComment: '',
   }
   if (slide.table) {
     editable.table = {
@@ -77,13 +79,16 @@ function toRequestSlide(editable) {
       right_items: toLines(editable.comparison.right_items),
     }
   }
-  const comment = editable.comment?.trim()
-  if (comment) slide.comment = comment
-  else delete slide.comment
+  const comments = editable.comments ?? []
+  if (comments.length > 0) {
+    slide.comments = comments
+  }
+  delete slide.comment
   return slide
 }
 
 export default function EditContentDialog({ task, onClose, onRebuilt }) {
+  const { user } = useAuth()
   const [slides, setSlides] = useState(() => (task.outline || []).map(toEditable))
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState('')
@@ -179,7 +184,15 @@ export default function EditContentDialog({ task, onClose, onRebuilt }) {
                   {slide.comment.trim() && (
                     <span className="comment-badge" tabIndex={0}>
                       Комментарий
-                      <span className="comment-tooltip">{slide.comment}</span>
+                    <span className="comment-tooltip">
+                        {slide.comments.map((item, i) => (
+                          <span key={i} className="comment-tooltip-item">
+                            <strong>{item.author}</strong>
+                            {item.created_at && <span className="comment-tooltip-date">, {formatDate(item.created_at)}</span>}
+                            {': '}{item.text}
+                          </span>
+                        ))}
+                      </span>
                     </span>
                   )}
                   <button
@@ -201,18 +214,6 @@ export default function EditContentDialog({ task, onClose, onRebuilt }) {
                     onChange={(e) => updateSlide(index, { title: e.target.value })}
                     maxLength={200}
                   />
-                </label>
-
-                <label className="field">
-                  <span className="label">Комментарий к слайду</span>
-                  <input
-                    className="input"
-                    value={slide.comment}
-                    placeholder="Имя пользователя: замечание/комментарий"
-                    onChange={(e) => updateSlide(index, { comment: e.target.value })}
-                    maxLength={500}
-                  />
-                  <span className="hint">Покажется всплывающей подсказкой справа от слайда в структуре.</span>
                 </label>
 
                 {(!slide.table && !slide.chart && !slide.comparison) && (
@@ -352,6 +353,28 @@ export default function EditContentDialog({ task, onClose, onRebuilt }) {
                     </label>
                   </div>
                 )}
+                <label className="field">
+                  <span className="label">Комментарий к слайду</span>
+                  <input
+                    className="input"
+                    value={slide.newComment}
+                    placeholder="Например: замечание/комментарий"
+                    onChange={(e) => updateSlide(index, { newComment: e.target.value })}
+                    maxLength={500}
+                  />
+                  <span className="hint">Имя автора и дата подставятся автоматически. Покажется всплывающей подсказкой справа от слайда в структуре.</span>
+                  {slide.comments.length > 0 && (
+                    <span className="comment-list">
+                      {slide.comments.map((item, i) => (
+                        <span key={i} className="comment-entry">
+                          <strong>{item.author}</strong>
+                          {item.created_at && <span className="muted">, {formatDate(item.created_at)}</span>}
+                          {': '}{item.text}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </label>
               </div>
             ))}
 
