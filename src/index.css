@@ -370,6 +370,11 @@ h2 {
   color: var(--primary-700);
 }
 
+.tag-template {
+  background: #fdf4ff;
+  color: #a21caf;
+}
+
 .progress {
   height: 8px;
   background: var(--neutral-200);
