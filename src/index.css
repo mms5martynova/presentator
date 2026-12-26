@@ -543,6 +543,51 @@ h2 {
   display: block;
 }
 
+.comment-tooltip-item {
+  display: block;
+  margin-top: 4px;
+}
+
+.comment-tooltip-item:first-child {
+  margin-top: 0;
+}
+
+.comment-tooltip-date {
+  opacity: 0.75;
+}
+
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.comment-entry {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fdf4ff;
+  border: 1px solid #f0abfc;
+  color: #701a75;
+}
+
+.comment-editor {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comment-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
 .outline-number {
   display: inline-flex;
   align-items: center;
