@@ -287,7 +287,6 @@ export default function TaskPage() {
                   </div>
                 )}
               </li>
-            ))}
               )
             })}                     
           </ol>
