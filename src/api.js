@@ -147,6 +147,13 @@ export const api = {
     }, 0)
     return task
   },
+  async saveTaskOutline(taskId, outline) {
+    const { error } = await supabase
+      .from('tasks')
+      .update({ outline })
+      .eq('id', taskId)
+    if (error) throw new ApiError(formatError(error), 500)
+  },
 }
 
 function mapTask(row) {
